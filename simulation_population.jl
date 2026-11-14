@@ -1,7 +1,7 @@
 using Distributions
 using Plots
 
-function simular(m, n_geracao, pop)
+function grafico(m, n_geracao, pop)
     populacao = pop
     historico_tamanho = [populacao]
 
@@ -19,6 +19,41 @@ function simular(m, n_geracao, pop)
     end
 
     plot(range(0, length(historico_tamanho)-1), historico_tamanho)
+end
+
+function simulation(num_testes)
+    
+    p = [0.2, 0.5, 0.3]
+    dist_filhos = Categorical(p)
+
+    extinto = 0
+
+    for _ in 1:num_testes
+        populacao = 1
+
+        # Itera o número de gerações
+        for _ in 1:100
+            nova_populacao = 0
+
+            # Determina o número de filhos para cada pessoa
+            for _ in 1:populacao
+                filhos = rand(dist_filhos) - 1
+                nova_populacao += filhos
+            end
+
+            populacao = nova_populacao
+
+            # Finzaliza se a população ser extinta
+            if populacao == 0
+                extinto += 1
+                break
+            end
+
+        end
+
+    end
+
+    return extinto
 end
 
 """
