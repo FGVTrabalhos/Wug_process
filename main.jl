@@ -1,5 +1,6 @@
 using Distributions
 using Random
+using Plots
 
 function simulate(
     X::DiscreteUnivariateDistribution,
@@ -57,28 +58,94 @@ function simulate_opt(
     return (time, Zₙ)
 end
 
+
 function simulate_n_opt(
     X::DiscreteUnivariateDistribution,
     n_geracao::Integer,
     Z₀::Integer,
     size_of::Integer
 )
-    [simulate_opt(X,n_geracao, Z₀) for _ in 1:size_of]
+    acc = 0
+    for _ in 1:size_of
+        acc += simulate_opt(X,n_geracao, Z₀)[end] == 0 
+    end
+    return acc
 end
 
 
+function pgf(X::DiscreteUnivariateDistribution)
+    function wrap(s::Real)
+        s == 0 && return pdf(X, 0)
+        s == 1 && return 1.0
+        return mgf(X, log(s))        
+    end
+    return wrap
+end
+
+
+function ponto_fixo(G::Function; tol::Float64 = 1e-12, max_iter::Int = 50000)
+    s = 0.0
+    for _ in 1:max_iter
+        s_next = G(s)
+        abs(s_next - s) < tol && return s_next
+        s = s_next
+    end
+    return s
+end
+
+
+function plotar_trajetorias(
+    X::DiscreteUnivariateDistribution,
+    n_geracao::Integer = 15,
+    Z₀::Integer = 1,
+    n_traj::Integer = 50
+)
+    trajetorias = simulate_n(X, n_geracao, Z₀, n_traj)
+
+    plt = plot(
+        legend = false,
+        background_color = :transparent,
+        foreground_color = :mintcream,
+        grid = true,
+        gridalpha = 0.15,
+        xlabel = "Geração (n)",
+        ylabel = "Wugs doentes (Zₙ)",
+        xlims = (0, n_geracao),
+        size = (700, 420),
+        dpi = 300
+    )
+
+    for traj in trajetorias
+        geracoes = 0:(length(traj) - 1)
+        extinguiu = (traj[end] == 0)
+
+        plot!(
+            plt,
+            geracoes,
+            traj,
+            color = extinguiu ? :salmon : :paleturquoise1,
+            alpha = extinguiu ? 0.35 : 0.45,
+            linewidth = 2
+        )
+    end
+
+    savefig(plt, "trajetorias_wugs.svg")
+    return plt
+end
 
 function main()
-    percent = 0
-    size_of = 10000
-    for i in simulate_n_opt(Geometric(1/3) , 15, 1, size_of)
-        percent += i[end] == 0 ? 1 : 0
-    end
-    println(percent / size_of)
-
+    size_of = 100
+    X = Binomial(4,0.3)
+    Gₓ = pgf(X)
+    println( ponto_fixo(Gₓ) )
+    println( simulate_n_opt(X, 15, 1, size_of) / size_of )
+    println( maximum( length.(simulate_n(X, 15, 1, size_of)) ) )
+    plotar_trajetorias(X,5,1,15)
 end
+
 
 main()
 
 
-# simulate_n(MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5]), 50, 1, size_of) <- 56
+# simulate_n(MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5]), 50, 1, size_of) <- .8???
+# simulate_n_opt(Geometric(1/3) , 15, 1, size_of) <- 1/2
