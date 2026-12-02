@@ -98,7 +98,9 @@ function plotar_trajetorias(
     X::DiscreteUnivariateDistribution,
     n_geracao::Integer = 15,
     Z₀::Integer = 1,
-    n_traj::Integer = 50
+    n_traj::Integer = 50;
+    file_name::String = "",
+    y_label::String = "Zₙ"
 )
     trajetorias = simulate_n(X, n_geracao, Z₀, n_traj)
 
@@ -109,7 +111,7 @@ function plotar_trajetorias(
         grid = true,
         gridalpha = 0.15,
         xlabel = "Geração (n)",
-        ylabel = "Wugs doentes (Zₙ)",
+        ylabel = y_label,
         xlims = (0, n_geracao),
         size = (700, 420),
         dpi = 300
@@ -128,24 +130,53 @@ function plotar_trajetorias(
             linewidth = 2
         )
     end
-
-    savefig(plt, "trajetorias_wugs.svg")
+    if file_name != ""
+        savefig(plt, file_name)
+    end
     return plt
 end
 
-function main()
+
+# =======================================================================================================
+
+
+function wug_population_sim()
     size_of = 100
     X = Binomial(4,0.3)
     Gₓ = pgf(X)
-    println( ponto_fixo(Gₓ) )
-    println( simulate_n_opt(X, 15, 1, size_of) / size_of )
-    println( maximum( length.(simulate_n(X, 15, 1, size_of)) ) )
-    plotar_trajetorias(X,5,1,15)
+    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
+
+    plotar_trajetorias(X,15,1,30; file_name = "fancy_wugs.svg", y_label = "wugs chiques")
+end
+
+function wug_sick_sim()
+    size_of = 1000
+    X = NegativeBinomial(0.2,0.2/2.7)
+    Gₓ = pgf(X)
+    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "Valor computado de ρ: $(simulate_n_opt(X, 10, 1, size_of) / size_of)" )
+    
+    plotar_trajetorias(X,5,1,15; file_name = "Wugs_doentes.svg", y_label = "Wugs doentes")
+end
+
+function nice_sim_1()
+    size_of = 100
+    X = MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5])
+#    Gₓ = pgf(X)
+#    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
+end
+
+function nice_sim_2()
+    size_of = 1000
+    X = Geometric(1/3)
+    Gₓ = pgf(X)
+    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
+    nothing
 end
 
 
-main()
 
-
-# simulate_n(MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5]), 50, 1, size_of) <- .8???
-# simulate_n_opt(Geometric(1/3) , 15, 1, size_of) <- 1/2
+nothing
