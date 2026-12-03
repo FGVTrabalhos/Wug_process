@@ -163,9 +163,8 @@ end
 function nice_sim_1()
     size_of = 100
     X = MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5])
-#    Gₓ = pgf(X)
-#    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
+    println("O valor real de ρ é 0.81")
 end
 
 function nice_sim_2()
@@ -174,6 +173,14 @@ function nice_sim_2()
     Gₓ = pgf(X)
     println( "valor de ρ: $(ponto_fixo(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
+    nothing
+end
+
+function main()
+    #wug_sick_sim()
+    #wug_sick_sim()
+    #nice_sim_1()
+    #nice_sim_2()
     nothing
 end
 
