@@ -2,12 +2,16 @@ using Distributions
 using Random
 using Plots
 
+
+# Funções de simulação
+
+
 function simulate(
     X::DiscreteUnivariateDistribution,
     n_geracao::Integer,
-    Z₀::Integer;
-    rng::AbstractRNG = Random.default_rng(),
+    Z₀::Integer
 )
+    rng::AbstractRNG = Random.default_rng()
     Zₙ = Int(Z₀)
     historico_tamanho = Int[Zₙ]
     sizehint!(historico_tamanho, n_geracao + 1)
@@ -39,9 +43,9 @@ end
 function simulate_opt(
     X::DiscreteUnivariateDistribution,
     n_geracao::Integer,
-    Z₀::Integer;
-    rng::AbstractRNG = Random.default_rng(),
+    Z₀::Integer
 )
+    rng::AbstractRNG = Random.default_rng()
     Zₙ = Int(Z₀)
     time = 0
 
@@ -73,6 +77,9 @@ function simulate_n_opt(
 end
 
 
+# Função geradora de probabilidades e ρ
+
+
 function pgf(X::DiscreteUnivariateDistribution)
     function wrap(s::Real)
         s == 0 && return pdf(X, 0)
@@ -83,7 +90,14 @@ function pgf(X::DiscreteUnivariateDistribution)
 end
 
 
-function ponto_fixo(G::Function; tol::Float64 = 1e-12, max_iter::Int = 50000)
+function pgf(X::AbstractMixtureModel{Univariate, Discrete})
+    pgfs = [pgf(c) for c in components(X)]
+    pesos = probs(X)
+    return s::Real -> sum(w * g(s) for (w, g) in zip(pesos, pgfs))
+end
+
+
+function find_ρ(G::Function; tol::Float64 = 1e-12, max_iter::Int = 50000)
     s = 0.0
     for _ in 1:max_iter
         s_next = G(s)
@@ -92,6 +106,9 @@ function ponto_fixo(G::Function; tol::Float64 = 1e-12, max_iter::Int = 50000)
     end
     return s
 end
+
+
+# Gráficos
 
 
 function plotar_trajetorias(
@@ -144,46 +161,51 @@ function wug_population_sim()
     size_of = 100
     X = Binomial(4,0.3)
     Gₓ = pgf(X)
-    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "valor de ρ: $(find_ρ(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
 
     plotar_trajetorias(X,15,1,30; file_name = "fancy_wugs.svg", y_label = "wugs chiques")
 end
 
+
 function wug_sick_sim()
     size_of = 1000
     X = NegativeBinomial(0.2,0.2/2.7)
     Gₓ = pgf(X)
-    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "valor de ρ: $(find_ρ(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 10, 1, size_of) / size_of)" )
     
     plotar_trajetorias(X,5,1,15; file_name = "Wugs_doentes.svg", y_label = "Wugs doentes")
 end
 
+
 function nice_sim_1()
-    size_of = 100
+    size_of = 10000
     X = MixtureModel([Dirac(0), Geometric(2/5) + 1], [0.5, 0.5])
+    Gₓ = pgf(X)
+    println( "valor de ρ: $(find_ρ(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
-    println("O valor real de ρ é 0.81")
 end
+
 
 function nice_sim_2()
     size_of = 1000
     X = Geometric(1/3)
     Gₓ = pgf(X)
-    println( "valor de ρ: $(ponto_fixo(Gₓ))" )
+    println( "valor de ρ: $(find_ρ(Gₓ))" )
     println( "Valor computado de ρ: $(simulate_n_opt(X, 15, 1, size_of) / size_of)" )
     nothing
 end
 
+
 function main()
     #wug_sick_sim()
     #wug_sick_sim()
-    #nice_sim_1()
-    #nice_sim_2()
+    nice_sim_1()
+    nice_sim_2()
     nothing
 end
 
 
-
+main()
 nothing
